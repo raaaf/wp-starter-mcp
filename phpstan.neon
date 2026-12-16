@@ -2,6 +2,10 @@ includes:
     - vendor/szepeviktor/phpstan-wordpress/extension.neon
 
 parameters:
+    # Cap parallel workers: several agent sessions run analyses at once on one dev Mac.
+    parallel:
+        maximumNumberOfProcesses: 4
+
     level: 8
     bootstrapFiles:
         - stubs/acf.php
