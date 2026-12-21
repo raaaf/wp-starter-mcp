@@ -8,11 +8,7 @@ WordPress plugin (PHP 8.3+, WP 6.9+) that lets Claude work with wp-starter sites
 - `composer lint` (PHPStan level 8)
 - `composer package` builds `dist/wp-starter-mcp-<version>.zip` plus `.sha256` (runtime files and a production autoloader only)
 
-## Layout
-- `src/`: McpPlugin (boot), Config, Contract (theme contract check), Schema, Lifecycle, Pruner, BearerGate, Server, Abilities, ModuleSchema, SectionValidator, AcfCheck, PageContent, Updates, Privacy, Uninstall, Setup, SetupPage, ReplaceOriginal, View, Intent, RateLimiter, Audit, Logger
-- `stubs/acf.php`: ACF function signatures for PHPStan only
-- `src/OAuth/`: ClientMap, TokenStore, Authorize, ConsentPage, Token, Discovery
-- `tests/bootstrap.php`: minimal WordPress stubs and an in-memory `wpdb`; no real WordPress needed
+Tests use WordPress stubs and an in-memory `wpdb` (`tests/bootstrap.php`); no real WordPress needed.
 
 ## Critical rules
 - Off by default. While off only the update channel, privacy tools, setup page, replace snapshots and the revocation hooks hook (no OAuth, REST, bearer or ability hook); `McpPluginTest` pins the exact list. Below the manifest minimum version nothing endpoint-like registers.
