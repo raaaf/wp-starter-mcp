@@ -122,4 +122,46 @@ final class PageContentTest extends WpTestCase
         $this->assertSame('newsletter', $result['rows'][1]['acf_fc_layout']);
         $this->assertSame('https://x.example', $result['rows'][1]['action']);
     }
+
+    public function testDisabledRowAcfLeftOutIsPutBackAndKept(): void
+    {
+        \WpState::$meta[10] = [
+            'page_sections' => ['hero', 'hero'],
+            '_page_sections_layout_meta' => ['disabled' => [0]],
+            'page_sections_0_title' => 'Hidden',
+        ];
+        $field = ['name' => 'page_sections', 'layouts' => [['name' => 'hero', 'sub_fields' => [['key' => 'field_tab', 'name' => ''], ['key' => 'field_title', 'name' => 'title']]]]];
+        $shown = ['acf_fc_layout' => 'hero', 'field_title' => 'Shown'];
+
+        $rows = PageContent::withDisabledRows([1 => $shown], 10, $field);
+
+        $this->assertSame([['acf_fc_layout' => 'hero', 'field_title' => 'Hidden', 'acf_fc_layout_disabled' => 1], $shown], $rows);
+        $this->storeRows($rows);
+        $this->assertSame(['acf_fc_layout', 'keep'], array_keys($this->content()->forClaude(10)[0]));
+    }
+
+    public function testEmptiedFieldWithADefaultSurvivesARoundTrip(): void
+    {
+        $contract = $this->validContract();
+        $layouts = $contract['layouts']();
+        foreach ($layouts[0]['sub_fields'] as &$sub) {
+            if (in_array($sub['name'] ?? '', ['badge', 'show'], true)) {
+                $sub['default_value'] = 1;
+            }
+        }
+        unset($sub);
+        $contract['layouts'] = static fn (): array => $layouts;
+        \WpState::$contract = $contract;
+        \WpStarterMcp\Contract::reset();
+        $this->storeRows([['acf_fc_layout' => 'hero', 'title' => 'Hi', 'badge' => '', 'show' => '0', 'copy' => '']]);
+
+        $sections = $this->content()->forClaude(10);
+        $this->assertSame([['acf_fc_layout' => 'hero', 'title' => 'Hi', 'badge' => '', 'show' => false]], $sections);
+
+        $row = (new SectionValidator($this->contract(), $this->schema(), static fn (): array => []))->validate($sections)['rows'][0];
+        $this->assertSame(['', 0, null], [$row['badge'], $row['show'], $row['copy']]);
+
+        $new = (new SectionValidator($this->contract(), $this->schema(), static fn (): array => []))->validate([['acf_fc_layout' => 'hero', 'title' => 'Hi']])['rows'][0];
+        $this->assertSame([1, 1], [$new['badge'], $new['show']]);
+    }
 }

@@ -11,6 +11,7 @@ namespace WpStarterMcp;
  * unsupported field type) is returned as an opaque `keep` reference and copied server-side
  * on write, so it survives a round trip. A reference holds the row index and an HMAC of the
  * row, so it only resolves while that row is unchanged.
+ * Rows an editor disabled are read too and carry ACF's marker, so they become `keep` references.
  */
 final class PageContent
 {
@@ -23,9 +24,68 @@ final class PageContent
     /** @return list<array<string, mixed>> stored rows, field values unformatted */
     public function stored(int $postId): array
     {
-        $rows = get_field($this->contract->pageField(), $postId, false);
+        // ACF drops disabled rows outside wp-admin, and a value loaded earlier lacks them.
+        $values = acf_get_store('values');
+        $values->reset();
+        add_filter('acf/load_value/type=flexible_content', [self::class, 'withDisabledRows'], 20, 3);
+
+        try {
+            $rows = get_field($this->contract->pageField(), $postId, false);
+        } finally {
+            remove_filter('acf/load_value/type=flexible_content', [self::class, 'withDisabledRows'], 20);
+            // Otherwise the front end would show hidden sections in the same request.
+            $values->reset();
+        }
 
         return is_array($rows) ? array_values(array_filter($rows, 'is_array')) : [];
+    }
+
+    /**
+     * ACF `load_value` filter: puts back the disabled rows ACF left out and marks them.
+     *
+     * @param int|string $postId
+     * @param array<string, mixed> $field
+     */
+    public static function withDisabledRows(mixed $value, $postId, array $field): mixed
+    {
+        // Added in ACF 6.4; sections can be disabled since 6.5.
+        if (!function_exists('acf_get_metadata_by_field')) {
+            return $value;
+        }
+
+        $meta = acf_get_metadata_by_field($postId, ['name' => '_' . $field['name'] . '_layout_meta']);
+        $disabled = is_array($meta) ? ($meta['disabled'] ?? null) : null;
+        $order = acf_get_metadata_by_field($postId, $field);
+
+        if (!is_array($disabled) || $disabled === [] || !is_array($order)) {
+            return $value;
+        }
+
+        $rows = is_array($value) ? $value : [];
+        $layouts = array_column($field['layouts'], 'sub_fields', 'name');
+
+        foreach ($disabled as $i) {
+            if (!isset($order[$i])) {
+                continue;
+            }
+
+            if (!isset($rows[$i])) {
+                $rows[$i] = ['acf_fc_layout' => $order[$i]];
+                foreach ($layouts[$order[$i]] ?? [] as $sub) {
+                    if (!empty($sub['name'])) {
+                        $key = $sub['key'];
+                        $sub['name'] = "{$field['name']}_{$i}_{$sub['name']}";
+                        $rows[$i][$key] = acf_get_value($postId, $sub);
+                    }
+                }
+            }
+
+            $rows[$i]['acf_fc_layout_disabled'] = 1;
+        }
+
+        ksort($rows);
+
+        return $rows;
     }
 
     /** @return list<array<string, mixed>> */
@@ -106,12 +166,27 @@ final class PageContent
             $stored = $row[(string) $field['key']] ?? $row[(string) $field['name']] ?? null;
             $value = self::isEmpty($stored) ? null : $this->value($field, $stored);
 
+            // An omitted field gets its ACF default, so an emptied one must be named.
+            if ($value === null && $field['default'] !== null) {
+                $value = self::emptied((string) $field['kind'], $stored);
+            }
+
             if ($value !== null) {
                 $out[(string) $field['name']] = $value;
             }
         }
 
         return $out;
+    }
+
+    /** @throws Unrepresentable */
+    private static function emptied(string $kind, mixed $stored): string|false|null
+    {
+        return match ($kind) {
+            'unsupported' => $stored === null ? null : throw new Unrepresentable(),
+            'boolean' => in_array($stored, ['', '0', 0, false], true) ? false : null,
+            default => $stored === '' ? '' : null,
+        };
     }
 
     private static function isEmpty(mixed $value): bool

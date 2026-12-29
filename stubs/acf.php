@@ -16,3 +16,16 @@ function acf_get_validation_errors(): array|false {}
 function get_field(string $selector, int $postId, bool $format = true): mixed {}
 
 function update_field(string $selector, mixed $value, int $postId): bool {}
+
+class ACF_Data
+{
+    public function reset(): void {}
+}
+
+function acf_get_store(string $name): ACF_Data {}
+
+/** @param array<string, mixed> $field */
+function acf_get_metadata_by_field(int|string $postId, array $field): mixed {}
+
+/** @param array<string, mixed> $field */
+function acf_get_value(int|string $postId, array $field): mixed {}
