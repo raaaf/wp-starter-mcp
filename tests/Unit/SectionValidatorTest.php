@@ -51,7 +51,7 @@ final class SectionValidatorTest extends WpTestCase
 
         $this->assertSame([], $result['errors']);
         $this->assertSame(
-            ['acf_fc_layout' => 'hero', 'title' => 'Hi', 'variant' => 'split', 'image' => 50, 'show' => 1, 'overlay' => 40, 'category' => 7],
+            ['acf_fc_layout' => 'hero', 'title' => 'Hi', 'badge' => null, 'copy' => null, 'variant' => 'split', 'image' => 50, 'cta' => null, 'show' => 1, 'overlay' => 40, 'category' => 7, 'date' => null],
             $result['rows'][0]
         );
     }
@@ -427,5 +427,39 @@ final class SectionValidatorTest extends WpTestCase
         $this->validator()->validate([['acf_fc_layout' => 'hero', 'title' => 'a', 'nope' => 1]]);
 
         $this->assertSame([], $this->acfSeen);
+    }
+
+    public function testOmittedAndEmptyFieldsAreReturnedAsNullButNotShownToTheChecks(): void
+    {
+        $seen = [];
+        $contract = $this->validContract();
+        $contract['validate_sections'] = static function (array $sections) use (&$seen): array {
+            $seen = $sections;
+
+            return [];
+        };
+        \WpState::$contract = $contract;
+        \WpStarterMcp\Contract::reset();
+
+        $result = $this->validator()->validate([
+            ['acf_fc_layout' => 'team', 'members' => [['name' => 'A', 'email' => '']]],
+            ['acf_fc_layout' => 'tabs', 'tabs' => [['modules' => [['acf_fc_layout' => 'note']]]]],
+        ]);
+
+        $this->assertSame(
+            [
+                ['acf_fc_layout' => 'team', 'members' => [['name' => 'A', 'email' => null, 'icon' => null]]],
+                ['acf_fc_layout' => 'tabs', 'tabs' => [['title' => null, 'modules' => [['acf_fc_layout' => 'note', 'text' => null]]]]],
+            ],
+            $result['rows']
+        );
+        $this->assertSame(
+            [
+                ['acf_fc_layout' => 'team', 'field_members' => [['field_name' => 'A']]],
+                ['acf_fc_layout' => 'tabs', 'field_tabs' => [['field_modules' => [['acf_fc_layout' => 'note']]]]],
+            ],
+            $this->acfSeen[0]
+        );
+        $this->assertSame([['acf_fc_layout' => 'team', 'members' => [['name' => 'A']]], ['acf_fc_layout' => 'tabs', 'tabs' => [['modules' => [['acf_fc_layout' => 'note']]]]]], $seen);
     }
 }

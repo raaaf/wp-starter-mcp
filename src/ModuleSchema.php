@@ -8,7 +8,8 @@ namespace WpStarterMcp;
  * Turns the contract's ACF layouts into a compact description Claude can use, writable layouts
  * only. The same descriptors drive SectionValidator, so what Claude is told is what is enforced.
  *
- * A field descriptor: name, key, kind, label, instructions, required, conditional, and by kind
+ * A field descriptor: name, key, kind, label, instructions, required, conditional, default
+ * (ACF's default value, null when empty), and by kind
  * choices (list of allowed values), min, max, fields (repeater), modules (nested layouts by
  * name), mime (allowed file extensions), taxonomy. Kind 'unsupported' means: refuse any value.
  *
@@ -143,6 +144,11 @@ final class ModuleSchema
             $kind = 'unsupported';
         }
 
+        $default = $field['default_value'] ?? null;
+        if ($kind === 'choice' && is_array($default)) {
+            $default = reset($default);
+        }
+
         $descriptor = [
             'name' => (string) $field['name'],
             'key' => (string) ($field['key'] ?? ''),
@@ -151,6 +157,7 @@ final class ModuleSchema
             'instructions' => (string) ($field['instructions'] ?? ''),
             'required' => !empty($field['required']),
             'conditional' => !empty($field['conditional_logic']),
+            'default' => empty($default) ? null : $default,
         ];
 
         if ($kind === 'choice') {

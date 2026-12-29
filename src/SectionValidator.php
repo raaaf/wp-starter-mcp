@@ -73,6 +73,7 @@ final class SectionValidator
 
         $rows = [];
         $own = [];
+        $layouts = [];
 
         foreach ($sections as $index => $section) {
             $label = 'Section ' . ($index + 1);
@@ -100,13 +101,23 @@ final class SectionValidator
             $clean = $this->row($layout, $section, $label . ' (' . $name . ')');
             $rows[] = $clean;
             $own[$index] = $clean;
+            $layouts[$index] = $layout;
         }
 
         if ($this->errors === []) {
             $this->errors = array_merge($this->errors, $this->deepChecks($own));
         }
 
-        return ['errors' => $this->errors, 'rows' => $this->errors === [] ? $rows : []];
+        if ($this->errors !== []) {
+            return ['errors' => $this->errors, 'rows' => []];
+        }
+
+        // Without errors every section made one row, so row and input positions match.
+        foreach ($own as $index => $clean) {
+            $rows[$index] = $this->complete($layouts[$index], $clean, (array) $sections[$index]);
+        }
+
+        return ['errors' => [], 'rows' => $rows];
     }
 
     /** @return array{errors: list<string>, rows: list<array<string, mixed>>} */
@@ -179,7 +190,44 @@ final class SectionValidator
     }
 
     /**
-     * A cleaned value, or null when empty (empty values are not stored).
+     * Names every field of the layout in a cleaned row: ACF keeps the old value of a field the
+     * row lacks and deletes it on null. An omitted field with a default gets that default, an
+     * emptied one ''. Null would do for the first, but a theme filter may store it as ''.
+     *
+     * @param array<string, mixed> $layout
+     * @param array<string, mixed> $clean
+     * @param array<mixed> $sent the row as Claude sent it
+     * @return array<string, mixed>
+     */
+    private function complete(array $layout, array $clean, array $sent): array
+    {
+        /** @var list<array<string, mixed>> $fields */
+        $fields = $layout['fields'];
+        $out = ['acf_fc_layout' => $layout['name']];
+
+        foreach ($fields as $field) {
+            $name = (string) $field['name'];
+            $value = $clean[$name] ?? null;
+
+            if ($value === null) {
+                $value = $field['default'] !== null && array_key_exists($name, $sent) ? '' : $field['default'];
+            } elseif ($field['kind'] === 'rows') {
+                $sub = ['name' => $layout['name'], 'fields' => $field['fields']];
+                $value = array_map(fn (array $item, array $given): array => array_diff_key($this->complete($sub, $item, $given), ['acf_fc_layout' => true]), $value, $sent[$name]);
+            } elseif ($field['kind'] === 'modules') {
+                /** @var array<string, array<string, mixed>> $modules */
+                $modules = $field['modules'];
+                $value = array_map(fn (array $item, array $given): array => $this->complete($modules[(string) $item['acf_fc_layout']], $item, $given), $value, $sent[$name]);
+            }
+
+            $out[$name] = $value;
+        }
+
+        return $out;
+    }
+
+    /**
+     * A cleaned value, or null when empty (complete() decides what an empty field stores).
      *
      * @param array<string, mixed> $field
      */

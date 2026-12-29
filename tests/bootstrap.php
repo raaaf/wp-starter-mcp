@@ -178,6 +178,13 @@ function add_filter(string $hook, mixed $callback, int $priority = 10, int $args
     return true;
 }
 
+function remove_filter(string $hook, mixed $callback, int $priority = 10): bool
+{
+    WpState::$hooks = array_values(array_filter(WpState::$hooks, static fn (array $added): bool => $added !== [$hook, $callback]));
+
+    return true;
+}
+
 function did_action(string $hook): int
 {
     return WpState::$afterSetupTheme;
@@ -644,6 +651,27 @@ function get_edit_post_link(int $id, string $context = 'display'): string
 function get_preview_post_link(int $id): string
 {
     return "https://example.test/?p={$id}&preview=true";
+}
+
+function acf_get_store(string $name): object
+{
+    return new class {
+        public function reset(): void
+        {
+        }
+    };
+}
+
+/** @param array<string, mixed> $field */
+function acf_get_metadata_by_field(int|string $postId, array $field): mixed
+{
+    return WpState::$meta[$postId][$field['name']] ?? null;
+}
+
+/** @param array<string, mixed> $field */
+function acf_get_value(int|string $postId, array $field): mixed
+{
+    return acf_get_metadata_by_field($postId, $field);
 }
 
 /** @return array<string, mixed> */

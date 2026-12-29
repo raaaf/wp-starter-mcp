@@ -73,7 +73,7 @@ Ability names `wpsmcp/<name>`, listed in this order. Unknown input fields are re
 | `update-draft-page` | `id`, `sections`, optional `title` | any status but draft; empty `sections`; invalid sections; quota; failed snapshot |
 | `create-draft-copy` | `id`, optional `title` | page not readable or not editable; quota |
 
-`get-page` returns sections in the format the write tools accept. Rows Claude cannot write come back as `{"acf_fc_layout": ..., "keep": "<index>-<HMAC>"}` and are copied from the stored page on write. `update-draft-page` replaces all sections, keeps an unpinned revision snapshot first, and is annotated destructive. Writes return `edit_url` and `preview_url`. `create-draft-copy` copies sections, the featured image, page template, the contract's `copy_meta` and records the original and its modified time; the default title is "<title> (Kopie)".
+`get-page` returns sections in the format the write tools accept. Rows Claude cannot write come back as `{"acf_fc_layout": ..., "keep": "<index>-<HMAC>"}` and are copied from the stored page on write; this includes sections an editor disabled, which stay disabled. A field left out of a section is cleared, or gets its ACF default. `update-draft-page` replaces all sections, keeps an unpinned revision snapshot first, and is annotated destructive. Writes return `edit_url` and `preview_url`. `create-draft-copy` copies sections, the featured image, page template, the contract's `copy_meta` and records the original and its modified time; the default title is "<title> (Kopie)".
 
 Write quota: 60 per hour per token family (per user for application passwords), counted before validation on `create-draft-page`, `update-draft-page` and `create-draft-copy`.
 
