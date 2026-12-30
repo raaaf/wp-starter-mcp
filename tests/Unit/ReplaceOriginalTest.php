@@ -178,4 +178,33 @@ final class ReplaceOriginalTest extends WpTestCase
 
         $this->assertSame('Leistungen', \WpState::$posts[10]->post_title);
     }
+
+    public function testBackslashesSurviveUpdateReplaceAndRestore(): void
+    {
+        $text = 'C:\\Users\\n "q"';
+        \WpState::$fields[10] = [['acf_fc_layout' => 'note', 'text' => $text . ' old']];
+        \WpState::$fields[11] = [['acf_fc_layout' => 'note', 'text' => $text]];
+
+        $result = ReplaceOriginal::execute(11, $this->nonce());
+        $this->assertIsArray($result);
+        $this->assertSame($text, \WpState::$fields[10][0]['text']);
+
+        ReplaceOriginal::restore(10, $result['revision']);
+        $this->assertSame($text . ' old', \WpState::$fields[10][0]['text']);
+
+        \WpState::$posts[11]->post_status = 'draft';
+        \WpState::$fields[11] = [];
+        $this->assertIsArray(\WpStarterMcp\Abilities::updateDraftPage(['id' => 11, 'sections' => [['acf_fc_layout' => 'note', 'text' => $text]]]));
+        $this->assertSame($text, \WpState::$fields[11][0]['text']);
+    }
+
+    public function testDeletingAPageReleasesItsSnapshotsWithRevisionsDisabled(): void
+    {
+        $revision = ReplaceOriginal::snapshot(10, new \WpStarterMcp\PageContent(\WpStarterMcp\Contract::current(), new \WpStarterMcp\ModuleSchema(\WpStarterMcp\Contract::current())), []);
+        \WpState::$revisionsDisabled = true;
+
+        ReplaceOriginal::unpin(10);
+
+        $this->assertNull(ReplaceOriginal::blockPinnedDelete(null, \WpState::$posts[$revision]));
+    }
 }

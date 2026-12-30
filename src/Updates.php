@@ -21,6 +21,8 @@ final class Updates
     public const SLUG = 'wp-starter-mcp';
     /** Main file as the packager lays it out in the zip. The installed folder may be named differently, see pluginFile(). */
     public const PLUGIN_FILE = 'wp-starter-mcp/wp-starter-mcp.php';
+    private const PACKAGE_ASSET = '/^wp-starter-mcp-[^\/]+\.zip$/';
+    private const API_RELEASES = 'https://api.github.com/repos/raaaf/wp-starter-mcp/releases';
     public const MANIFEST_URL = 'https://raw.githubusercontent.com/raaaf/wp-starter-mcp/main/min-version.json';
     public const MANIFEST_HOOK = 'wpsmcp_manifest';
     public const OPTION_MINIMUM = 'wpsmcp_min_version';
@@ -73,7 +75,8 @@ final class Updates
             }
             // The trait method is only on concrete VCS classes, not on the abstract base.
             if (method_exists($api, 'enableReleaseAssets')) {
-                $api->enableReleaseAssets();
+                // Without a filter the first asset wins, which can be the .sha256 or .sig (scripts/package.php).
+                $api->enableReleaseAssets(self::PACKAGE_ASSET);
             }
         };
 
@@ -98,11 +101,29 @@ final class Updates
     /** Forced on for this plugin, and only while the feature is on. Everything else is untouched. */
     public static function autoUpdate(mixed $update, mixed $item): mixed
     {
-        if (is_object($item) && ($item->plugin ?? null) === self::pluginFile() && Config::isEnabled()) {
+        if (is_object($item) && ($item->plugin ?? null) === self::pluginFile() && self::enabledOnAnySite()) {
             return true;
         }
 
         return $update;
+    }
+
+    /** WordPress runs the automatic updater on the main site only, so a subsite's switch must count there. */
+    private static function enabledOnAnySite(): bool
+    {
+        if (Config::isEnabled()) {
+            return true;
+        }
+
+        if (is_multisite()) {
+            foreach (get_sites(['fields' => 'ids', 'number' => 0, 'archived' => 0, 'spam' => 0, 'deleted' => 0]) as $siteId) {
+                if (get_blog_option((int) $siteId, Config::OPTION_ENABLED) === '1') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** Whether the running version is below the last published minimum. */
@@ -169,7 +190,8 @@ final class Updates
             return $file;
         }
 
-        $error = self::checkChecksum($file, $package) ?? self::checkSignature($file, $package) ?? self::checkVersion($file);
+        [$checksumUrl, $signatureUrl] = self::assetUrls($package);
+        $error = self::checkChecksum($file, $checksumUrl) ?? self::checkSignature($file, $signatureUrl) ?? self::checkVersion($file);
         if ($error !== null) {
             @unlink($file);
 
@@ -179,9 +201,35 @@ final class Updates
         return $file;
     }
 
-    private static function checkChecksum(string $file, string $package): ?WP_Error
+    /**
+     * Checksum and signature URL of a package. With GITHUB_ACCESS_TOKEN the package is an API asset
+     * URL, which has no suffixed siblings: they are the assets named after it in the same release.
+     * The update checker adds the token and the download Accept header to these requests.
+     *
+     * @return array{string, string} an empty string where the release has no such asset
+     */
+    private static function assetUrls(string $package): array
     {
-        $body = self::fetchAsset($package . '.sha256');
+        if (!str_starts_with($package, self::API_RELEASES . '/assets/')) {
+            return [$package . '.sha256', $package . '.sig'];
+        }
+
+        $releases = json_decode((string) self::fetchAsset(self::API_RELEASES . '?per_page=30'), true);
+
+        foreach (is_array($releases) ? $releases : [] as $release) {
+            $urls = array_column((array) ($release['assets'] ?? []), 'url', 'name');
+            $name = array_search($package, $urls, true);
+            if ($name !== false) {
+                return [(string) ($urls[$name . '.sha256'] ?? ''), (string) ($urls[$name . '.sig'] ?? '')];
+            }
+        }
+
+        return ['', ''];
+    }
+
+    private static function checkChecksum(string $file, string $url): ?WP_Error
+    {
+        $body = self::fetchAsset($url);
         if ($body === null) {
             return new WP_Error('wpsmcp_update_checksum_missing', __('Zu diesem Update ist keine Prüfsumme veröffentlicht. Das Update wurde abgebrochen.', 'wp-starter-mcp'));
         }
@@ -197,14 +245,14 @@ final class Updates
         return null;
     }
 
-    private static function checkSignature(string $file, string $package): ?WP_Error
+    private static function checkSignature(string $file, string $url): ?WP_Error
     {
         $keys = self::$publicKeysOverride ?? self::RELEASE_PUBLIC_KEYS;
         if ($keys === []) {
             return new WP_Error('wpsmcp_update_no_signing_key', __('Im Plugin ist kein Schlüssel zum Prüfen der Update-Signatur hinterlegt. Das Update wurde abgebrochen.', 'wp-starter-mcp'));
         }
 
-        $body = self::fetchAsset($package . '.sig');
+        $body = self::fetchAsset($url);
         $signature = $body !== null ? base64_decode(trim($body), true) : false;
         if ($signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES) {
             return new WP_Error('wpsmcp_update_signature_missing', __('Dieses Update ist noch nicht signiert. Das Update wurde abgebrochen; bitte später erneut versuchen.', 'wp-starter-mcp'));
