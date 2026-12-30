@@ -15,7 +15,7 @@ final class Config
     public const OPTION_ENABLED = 'wpsmcp_enabled';
     public const PRUNE_HOOK = 'wpsmcp_prune';
     public const AUTHORIZE_PATH = '/wpsmcp-authorize';
-    /** Setup page, created in a later step. */
+    /** Setup page. */
     public const SETUP_PAGE = 'tools.php?page=wpsmcp';
     public const SCOPES = ['mcp:read', 'mcp:draft'];
 

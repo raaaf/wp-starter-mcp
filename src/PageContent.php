@@ -197,7 +197,7 @@ final class PageContent
     /** Also false and zero: a stray unknown field holding those loses nothing when dropped. */
     private static function isBlank(mixed $value): bool
     {
-        return self::isEmpty($value) || $value === false || $value === 0 || $value === '0';
+        return self::isEmpty($value) || $value === 0 || $value === '0';
     }
 
     /**

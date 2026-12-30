@@ -12,9 +12,6 @@ namespace WpStarterMcp;
  * (ACF's default value, null when empty), and by kind
  * choices (list of allowed values), min, max, fields (repeater), modules (nested layouts by
  * name), mime (allowed file extensions), taxonomy. Kind 'unsupported' means: refuse any value.
- *
- * @phpstan-type Field array<string, mixed>
- * @phpstan-type Layout array{key: string, name: string, label: string, fields: list<array<string, mixed>>}
  */
 final class ModuleSchema
 {

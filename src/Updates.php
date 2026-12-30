@@ -36,7 +36,7 @@ final class Updates
     ];
 
     /**
-     * Test seams, set through reflection or the setters below only.
+     * Test seams, set through reflection only.
      *
      * @var list<string>|null
      */
