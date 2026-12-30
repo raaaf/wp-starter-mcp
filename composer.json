@@ -28,9 +28,6 @@
         "package": "@php scripts/package.php"
     },
     "config": {
-        "sort-packages": true,
-        "allow-plugins": {
-            "phpstan/extension-installer": true
-        }
+        "sort-packages": true
     }
 }

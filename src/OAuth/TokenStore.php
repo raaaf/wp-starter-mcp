@@ -8,8 +8,6 @@ use WpStarterMcp\Schema;
 
 /**
  * Codes, access tokens and refresh tokens in one table. Only SHA-256 hashes are stored.
- *
- * @phpstan-type Row array<string, mixed>
  */
 final class TokenStore
 {

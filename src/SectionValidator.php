@@ -11,8 +11,6 @@ namespace WpStarterMcp;
  * through an explicit kses, http/https links, image attachments, embed hosts, size caps), then
  * ACF's field validation with the theme's validators, then the contract's validate_sections.
  * Sections referencing existing content as `keep` are copied from the page, never validated.
- *
- * @phpstan-type Row array<string, mixed>
  */
 final class SectionValidator
 {
@@ -530,7 +528,7 @@ final class SectionValidator
             return $this->reject(sprintf('%s must be one of: %s.', $path, implode(', ', array_slice($choices, 0, 12)) . (count($choices) > 12 ? ', ...' : '')));
         }
 
-        return (string) $value === '' ? null : $value;
+        return $value;
     }
 
     private function boolean(mixed $value, string $path): ?int
