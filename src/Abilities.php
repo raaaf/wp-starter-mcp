@@ -50,7 +50,7 @@ final class Abilities
         $id = ['type' => 'integer', 'minimum' => 1];
         $sections = [
             'type' => 'array',
-            'description' => 'Sections in page order. Each is an object with acf_fc_layout (module name) and that module\'s fields from get-module-schema, or {"acf_fc_layout": "...", "keep": "<reference>"} to keep a section exactly as get-page returned it.',
+            'description' => 'Sections in page order. Each is an object with acf_fc_layout (module name) and that module\'s fields from get-module-schema, or {"acf_fc_layout": "...", "keep": "<reference>"} to keep a section exactly as get-page returned it. Send acf_fc_layout_custom_label (the editor\'s name for the section) back when get-page returned one.',
             'items' => ['type' => 'object'],
         ];
 
@@ -425,7 +425,7 @@ final class Abilities
         }
 
         // Sections are copied verbatim, rows Claude cannot write included.
-        update_field($contract->pageFieldKey(), self::content()->stored($sourceId), $id);
+        update_field($contract->pageFieldKey(), wp_slash(self::content()->stored($sourceId)), $id);
 
         foreach (array_merge($contract->copyMeta(), ['_wp_page_template', '_thumbnail_id']) as $metaKey) {
             $value = get_post_meta($sourceId, $metaKey, true);
@@ -482,7 +482,8 @@ final class Abilities
     {
         $contract = self::contract();
 
-        update_field($contract->pageFieldKey(), $rows, $id);
+        // ACF saves through update_metadata(), which unslashes.
+        update_field($contract->pageFieldKey(), wp_slash($rows), $id);
         $contract->afterWrite($id);
     }
 

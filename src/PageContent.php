@@ -57,7 +57,10 @@ final class PageContent
         $disabled = is_array($meta) ? ($meta['disabled'] ?? null) : null;
         $order = acf_get_metadata_by_field($postId, $field);
 
-        if (!is_array($disabled) || $disabled === [] || !is_array($order)) {
+        $disabled = is_array($disabled) ? $disabled : [];
+        $renamed = is_array($meta) && is_array($meta['renamed'] ?? null) ? $meta['renamed'] : [];
+
+        if (($disabled === [] && $renamed === []) || !is_array($order)) {
             return $value;
         }
 
@@ -81,6 +84,13 @@ final class PageContent
             }
 
             $rows[$i]['acf_fc_layout_disabled'] = 1;
+        }
+
+        // ACF saves a row's custom label only when the row carries it, and never loads it into one.
+        foreach ($renamed as $i => $label) {
+            if (isset($rows[$i])) {
+                $rows[$i]['acf_fc_layout_custom_label'] = $label;
+            }
         }
 
         ksort($rows);
@@ -155,12 +165,15 @@ final class PageContent
         $known = array_merge(array_column($fields, 'name'), array_column($fields, 'key'));
 
         foreach ($row as $key => $value) {
-            if ($key !== 'acf_fc_layout' && !in_array($key, $known, true) && !self::isBlank($value)) {
+            if ($key !== 'acf_fc_layout' && $key !== 'acf_fc_layout_custom_label' && !in_array($key, $known, true) && !self::isBlank($value)) {
                 throw new Unrepresentable();
             }
         }
 
         $out = ['acf_fc_layout' => $layout['name']];
+        if (!empty($row['acf_fc_layout_custom_label'])) {
+            $out['acf_fc_layout_custom_label'] = (string) $row['acf_fc_layout_custom_label'];
+        }
 
         foreach ($fields as $field) {
             $stored = $row[(string) $field['key']] ?? $row[(string) $field['name']] ?? null;

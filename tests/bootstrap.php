@@ -21,6 +21,10 @@ final class WpState
 {
     /** @var array<string, mixed> */
     public static array $options = [];
+    /** @var array<int, array<string, mixed>> options of other network sites */
+    public static array $blogOptions = [];
+    /** @var array<int, list<string>> 'archived', 'spam' or 'deleted' by site id */
+    public static array $siteStatus = [];
     /** @var array<int, array<string, mixed>> */
     public static array $userMeta = [];
     /** @var array<string, mixed> */
@@ -72,10 +76,14 @@ final class WpState
     public static array $scheduled = [];
     /** @var array<int, int> revision ids by post */
     public static array $revisions = [];
+    /** WP_POST_REVISIONS false: wp_get_post_revisions() answers nothing. */
+    public static bool $revisionsDisabled = false;
 
     public static function reset(): void
     {
         self::$options = [];
+        self::$blogOptions = [];
+        self::$siteStatus = [];
         self::$userMeta = [];
         self::$transients = [];
         self::$hooks = [];
@@ -106,6 +114,7 @@ final class WpState
         self::$downloadBody = '';
         self::$scheduled = [];
         self::$revisions = [];
+        self::$revisionsDisabled = false;
         $GLOBALS['wpdb'] = new wpdb();
     }
 }
@@ -585,7 +594,8 @@ function get_field(string $selector, int $postId, bool $format = true): mixed
 
 function update_field(string $selector, mixed $value, int $postId): bool
 {
-    WpState::$fields[$postId] = $value;
+    // ACF saves through update_metadata(), which unslashes.
+    WpState::$fields[$postId] = wpsmcp_test_unslash($value);
 
     return true;
 }
@@ -778,7 +788,39 @@ function wp_register_ability(string $name, array $args): void
 /** @return list<int> */
 function wp_get_post_revisions(int $id, array $args = []): array
 {
-    return isset(WpState::$revisions[$id]) ? [WpState::$revisions[$id]] : [];
+    return isset(WpState::$revisions[$id]) && !WpState::$revisionsDisabled ? [WpState::$revisions[$id]] : [];
+}
+
+/**
+ * @param array<string, mixed> $args
+ * @return list<int>
+ */
+function get_posts(array $args): array
+{
+    return array_keys(array_filter(WpState::$posts, static fn (object $post): bool => $post->post_type === $args['post_type'] && ($post->post_parent ?? 0) === $args['post_parent']));
+}
+
+/**
+ * @param array<string, mixed> $args
+ * @return list<int>
+ */
+function get_sites(array $args = []): array
+{
+    // Like core: a status argument of 0 leaves out the sites carrying that status.
+    return array_values(array_filter([1, 2], static function (int $id) use ($args): bool {
+        foreach (WpState::$siteStatus[$id] ?? [] as $status) {
+            if (($args[$status] ?? null) === 0) {
+                return false;
+            }
+        }
+
+        return true;
+    }));
+}
+
+function get_blog_option(int $blogId, string $name, mixed $default = false): mixed
+{
+    return WpState::$blogOptions[$blogId][$name] ?? $default;
 }
 
 function get_permalink(int $id): string

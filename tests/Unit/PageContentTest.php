@@ -164,4 +164,17 @@ final class PageContentTest extends WpTestCase
         $new = (new SectionValidator($this->contract(), $this->schema(), static fn (): array => []))->validate([['acf_fc_layout' => 'hero', 'title' => 'Hi']])['rows'][0];
         $this->assertSame([1, 1], [$new['badge'], $new['show']]);
     }
+
+    public function testRenamedSectionKeepsItsLabelThroughAReadAndWrite(): void
+    {
+        \WpState::$meta[10] = ['page_sections' => ['note'], '_page_sections_layout_meta' => ['renamed' => [0 => 'Intro']]];
+        $field = ['name' => 'page_sections', 'layouts' => [['name' => 'note', 'sub_fields' => []]]];
+        $this->storeRows(PageContent::withDisabledRows([['acf_fc_layout' => 'note', 'field_text' => 'x']], 10, $field));
+
+        $contract = \WpStarterMcp\Contract::current();
+        $result = (new \WpStarterMcp\SectionValidator($contract, new \WpStarterMcp\ModuleSchema($contract)))->validate($this->content()->forClaude(10));
+
+        $this->assertSame([], $result['errors']);
+        $this->assertSame('Intro', $result['rows'][0]['acf_fc_layout_custom_label']);
+    }
 }

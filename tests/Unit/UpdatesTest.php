@@ -235,4 +235,42 @@ final class UpdatesTest extends WpTestCase
 
         $this->assertArrayNotHasKey('wpsmcp_min_version', \WpState::$options);
     }
+
+    public function testApiAssetPackageIsVerifiedAgainstTheAssetsOfTheSameRelease(): void
+    {
+        $api = 'https://api.github.com/repos/raaaf/wp-starter-mcp/releases';
+        $asset = static fn (int $id, string $name): array => ['url' => $api . '/assets/' . $id, 'name' => $name];
+        $releases = [
+            ['assets' => [$asset(7, 'wp-starter-mcp-1.3.0.zip.sha256'), $asset(8, 'wp-starter-mcp-1.3.0.zip.sig')]],
+            ['assets' => [$asset(1, 'wp-starter-mcp-1.2.0.zip'), $asset(2, 'wp-starter-mcp-1.2.0.zip.sha256'), $asset(3, 'wp-starter-mcp-1.2.0.zip.sig')]],
+        ];
+        \WpState::$downloadBody = $this->zip();
+        \WpState::$remote[$api . '?per_page=30'] = [200, (string) json_encode($releases)];
+        \WpState::$remote[$api . '/assets/2'] = [200, hash('sha256', $this->zip())];
+        \WpState::$remote[$api . '/assets/3'] = [200, $this->sign($this->zip())];
+
+        $this->assertIsString(Updates::verifyPackage(false, $api . '/assets/1', null, self::OURS));
+    }
+
+    public function testAutoUpdateOnANetworkWhileOnOnASubsiteOnly(): void
+    {
+        $ours = (object) ['plugin' => Updates::PLUGIN_FILE];
+        \WpState::$multisite = true;
+        $this->assertFalse(Updates::autoUpdate(false, $ours));
+
+        \WpState::$blogOptions[2]['wpsmcp_enabled'] = '1';
+        $this->assertTrue(Updates::autoUpdate(false, $ours));
+    }
+
+    public function testAnArchivedSpamOrDeletedSiteDoesNotForceAutoUpdates(): void
+    {
+        $ours = (object) ['plugin' => Updates::PLUGIN_FILE];
+        \WpState::$multisite = true;
+        \WpState::$blogOptions[2]['wpsmcp_enabled'] = '1';
+
+        foreach (['archived', 'spam', 'deleted'] as $status) {
+            \WpState::$siteStatus[2] = [$status];
+            $this->assertFalse(Updates::autoUpdate(false, $ours), $status);
+        }
+    }
 }

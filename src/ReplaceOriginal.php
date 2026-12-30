@@ -117,7 +117,7 @@ final class ReplaceOriginal
         }
 
         // update_field before wp_update_post, as the plan fixes.
-        update_field($contract->pageFieldKey(), $content->stored($copyId), $plan['original']);
+        update_field($contract->pageFieldKey(), wp_slash($content->stored($copyId)), $plan['original']);
 
         // The title stays: a copy's working title such as "Home (Draft)" must not rename the live page.
         wp_update_post(wp_slash(['ID' => $plan['original'], 'post_content' => $copy->post_content]));
@@ -177,7 +177,7 @@ final class ReplaceOriginal
             return;
         }
 
-        update_field($contract->pageFieldKey(), $snapshot['sections'] ?? [], $postId);
+        update_field($contract->pageFieldKey(), wp_slash($snapshot['sections'] ?? []), $postId);
 
         foreach ((array) ($snapshot['meta'] ?? []) as $key => $value) {
             if ($value === '') {
@@ -204,8 +204,9 @@ final class ReplaceOriginal
     /** Deleting the page itself releases its snapshots. */
     public static function unpin(int $postId): void
     {
-        foreach (wp_get_post_revisions($postId, ['fields' => 'ids']) as $revisionId) {
-            delete_metadata('post', is_int($revisionId) ? $revisionId : $revisionId->ID, self::PIN_META);
+        // Not wp_get_post_revisions(): it answers nothing while revisions are disabled for the post.
+        foreach (get_posts(['post_type' => 'revision', 'post_parent' => $postId, 'post_status' => 'inherit', 'numberposts' => -1, 'fields' => 'ids']) as $revisionId) {
+            delete_metadata('post', $revisionId, self::PIN_META);
         }
     }
 

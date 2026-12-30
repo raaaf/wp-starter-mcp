@@ -164,12 +164,16 @@ final class SectionValidator
         }
 
         foreach (array_keys($row) as $key) {
-            if ($key !== 'acf_fc_layout' && !isset($byName[$key])) {
+            if ($key !== 'acf_fc_layout' && $key !== 'acf_fc_layout_custom_label' && !isset($byName[$key])) {
                 $this->errors[] = sprintf('%s: unknown field "%s".', $path, (string) $key);
             }
         }
 
         $clean = ['acf_fc_layout' => $layout['name']];
+        $label = $row['acf_fc_layout_custom_label'] ?? null;
+        if (is_string($label) && sanitize_text_field($label) !== '') {
+            $clean['acf_fc_layout_custom_label'] = sanitize_text_field($label);
+        }
 
         foreach ($byName as $name => $field) {
             $value = array_key_exists($name, $row) ? $this->value($field, $row[$name], $path . ' > ' . $name, (string) $layout['name']) : null;
@@ -202,6 +206,9 @@ final class SectionValidator
         /** @var list<array<string, mixed>> $fields */
         $fields = $layout['fields'];
         $out = ['acf_fc_layout' => $layout['name']];
+        if (isset($clean['acf_fc_layout_custom_label'])) {
+            $out['acf_fc_layout_custom_label'] = $clean['acf_fc_layout_custom_label'];
+        }
 
         foreach ($fields as $field) {
             $name = (string) $field['name'];
