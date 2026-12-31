@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WpStarterMcp\Tests\Unit;
 
 use WpStarterMcp\Abilities;
-use WpStarterMcp\Contract;
 
 final class AbilitiesTest extends WpTestCase
 {
@@ -247,8 +246,8 @@ final class AbilitiesTest extends WpTestCase
 
     public function testServerToolListMatchesRegisteredAbilityNames(): void
     {
-        $this->assertCount(9, Abilities::NAMES);
-        $this->assertSame(array_unique(Abilities::NAMES), Abilities::NAMES);
-        $this->assertNotNull(Contract::current());
+        Abilities::registerAbilities();
+
+        $this->assertSame(Abilities::NAMES, array_keys(\WpState::$abilities));
     }
 }

@@ -39,7 +39,7 @@ final class Token
                     }
 
                     $ip = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
-                    $reply = (new self(TokenStore::make(), new RateLimiter()))->process($request->get_body_params(), $ip);
+                    $reply = (new self(new TokenStore(), new RateLimiter()))->process($request->get_body_params(), $ip);
                     $response = new \WP_REST_Response($reply['body'], $reply['status']);
                     foreach ($reply['headers'] as $name => $value) {
                         $response->header($name, $value);

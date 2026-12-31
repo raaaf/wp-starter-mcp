@@ -63,7 +63,7 @@ final class WpState
     public static array $posts = [];
     /** @var list<string> capabilities of the current user */
     public static array $currentCaps = ['edit_pages', 'edit_post'];
-    /** @var list<array{string, array<string, mixed>}> */
+    /** @var list<array{string, array<string, mixed>, list<string>}> */
     public static array $ksesCalls = [];
     /** @var list<string> */
     public static array $clearedCron = [];
@@ -572,7 +572,7 @@ function wp_kses_allowed_html(string $context): array
  */
 function wp_kses(string $html, array $allowed, array $protocols = []): string
 {
-    WpState::$ksesCalls[] = [$html, $allowed];
+    WpState::$ksesCalls[] = [$html, $allowed, $protocols];
 
     return (string) preg_replace_callback('#</?([a-z0-9]+)[^>]*>#i', static fn (array $m): string => isset($allowed[strtolower($m[1])]) ? $m[0] : '', $html);
 }

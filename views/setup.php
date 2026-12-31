@@ -18,7 +18,6 @@
  * @var string $probe_url
  * @var string $discovery_url
  * @var string $action_url
- * @var string $date_format
  */
 
 declare(strict_types=1);
@@ -27,7 +26,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$when = static fn (int $time): string => $time > 0 ? wp_date($date_format, $time) : '';
+$when = static fn (int $time): string => $time > 0 ? wp_date('d.m.Y H:i', $time) : '';
 $form = static function (string $action, string $label, string $class = 'button', string $extra = '', string $aria = '') use ($action_url): void {
     echo '<form method="post" action="' . esc_url($action_url) . '" style="display:inline">';
     echo '<input type="hidden" name="action" value="wpsmcp_' . esc_attr($action) . '">';

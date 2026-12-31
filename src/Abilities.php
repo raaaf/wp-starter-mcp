@@ -427,7 +427,7 @@ final class Abilities
         // Sections are copied verbatim, rows Claude cannot write included.
         update_field($contract->pageFieldKey(), wp_slash(self::content()->stored($sourceId)), $id);
 
-        foreach (array_merge($contract->copyMeta(), ['_wp_page_template', '_thumbnail_id']) as $metaKey) {
+        foreach (array_merge($contract->copyMeta(), ReplaceOriginal::BASE_META) as $metaKey) {
             $value = get_post_meta($sourceId, $metaKey, true);
             if ($value !== '') {
                 update_post_meta($id, $metaKey, wp_slash($value));

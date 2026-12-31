@@ -224,7 +224,6 @@ final class PageContent
             case 'html':
             case 'email':
             case 'url':
-                return is_scalar($value) ? (string) $value : throw new Unrepresentable();
             case 'choice':
                 return is_scalar($value) ? (string) $value : throw new Unrepresentable();
             case 'link':

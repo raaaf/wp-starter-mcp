@@ -237,7 +237,7 @@ final class SectionValidatorTest extends WpTestCase
     {
         $this->hero(['copy' => '<a href="javascript:x()">x</a>']);
 
-        $this->assertCount(1, \WpState::$ksesCalls);
+        $this->assertSame(['http', 'https'], \WpState::$ksesCalls[0][2]);
     }
 
     public function testShortcodesAreStrippedExceptIcon(): void

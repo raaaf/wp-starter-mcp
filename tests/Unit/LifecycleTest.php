@@ -8,12 +8,6 @@ use WpStarterMcp\Lifecycle;
 
 final class LifecycleTest extends WpTestCase
 {
-    /** @return array{user_id: int, family_id: string, client_id: string, scope: string} */
-    private function fields(): array
-    {
-        return ['user_id' => 3, 'family_id' => 'f1', 'client_id' => 'c', 'scope' => 'mcp:read'];
-    }
-
     public function testDeactivationRevokesTokensAndSwitchesOff(): void
     {
         $this->allowUser(3);

@@ -100,6 +100,12 @@ abstract class WpTestCase extends TestCase
         return new \WpStarterMcp\ModuleSchema($this->contract());
     }
 
+    /** @return array{user_id: int, family_id: string, client_id: string, scope: string} */
+    protected function fields(): array
+    {
+        return ['user_id' => 3, 'family_id' => 'f1', 'client_id' => 'c', 'scope' => 'mcp:read'];
+    }
+
     protected function store(): TokenStore
     {
         return new TokenStore(fn (): int => $this->now);

@@ -69,7 +69,7 @@ final class Setup
             return 'denied';
         }
 
-        $store = TokenStore::make();
+        $store = new TokenStore();
         $userId = current_user_can('manage_options') ? null : get_current_user_id();
 
         foreach ($store->connections($userId) as $connection) {
