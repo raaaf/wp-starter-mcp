@@ -48,7 +48,7 @@ final class Authorize
         $params = wp_unslash($post ? $_POST : $_GET);
         $userId = get_current_user_id();
 
-        $result = (new self(TokenStore::make(), new Intent()))->process(
+        $result = (new self(new TokenStore(), new Intent()))->process(
             $post ? 'POST' : 'GET',
             $params,
             $userId,

@@ -83,7 +83,7 @@ final class BearerGate
 
         self::$resolving = true;
         try {
-            $row = TokenStore::make()->validateAccess($token);
+            $row = (new TokenStore())->validateAccess($token);
         } finally {
             self::$resolving = false;
         }
@@ -105,7 +105,7 @@ final class BearerGate
             return $result;
         }
 
-        $row = TokenStore::make()->validateAccess($token);
+        $row = (new TokenStore())->validateAccess($token);
         if ($row === null) {
             return new \WP_Error('wpsmcp_invalid_token', 'Invalid or expired token.', ['status' => 401]);
         }

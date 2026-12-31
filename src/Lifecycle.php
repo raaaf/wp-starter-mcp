@@ -18,7 +18,7 @@ final class Lifecycle
     public static function revokeAll(): void
     {
         if (self::installed()) {
-            TokenStore::make()->revokeAll();
+            (new TokenStore())->revokeAll();
         }
     }
 
@@ -44,7 +44,7 @@ final class Lifecycle
     private static function revokeUserHere(int $userId): void
     {
         if (self::installed()) {
-            TokenStore::make()->revokeUser($userId);
+            (new TokenStore())->revokeUser($userId);
         }
     }
 

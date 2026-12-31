@@ -251,9 +251,4 @@ final class TokenStore
 
         return $key;
     }
-
-    public static function make(): self
-    {
-        return new self();
-    }
 }

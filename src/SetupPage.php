@@ -59,7 +59,7 @@ final class SetupPage
 
         $isAdmin = current_user_can('manage_options');
         $enabled = Config::isEnabled();
-        $store = TokenStore::make();
+        $store = new TokenStore();
         $notice = isset($_GET['wpsmcp_notice']) && is_string($_GET['wpsmcp_notice']) ? sanitize_key($_GET['wpsmcp_notice']) : '';
 
         View::render('setup', [
@@ -83,7 +83,6 @@ final class SetupPage
             'probe_url' => admin_url('admin-ajax.php?action=' . self::PROBE_ACTION),
             'discovery_url' => self::discoveryUrl(),
             'action_url' => admin_url('admin-post.php'),
-            'date_format' => 'd.m.Y H:i',
         ]);
     }
 

@@ -15,7 +15,7 @@ final class ReplaceOriginal
     public const PIN_META = '_wpsmcp_pinned';
     public const PAGE = 'wpsmcp-replace';
     public const ACTION = 'wpsmcp_replace';
-    private const BASE_META = ['_wp_page_template', '_thumbnail_id'];
+    public const BASE_META = ['_wp_page_template', '_thumbnail_id'];
 
     public static function register(): void
     {
@@ -79,7 +79,7 @@ final class ReplaceOriginal
             'live_url' => (string) get_permalink($originalId),
             'preview_url' => (string) get_preview_post_link($copyId),
             'removed' => self::removedSections($before, $after),
-            'new_hosts' => array_values(array_diff(self::hosts($after), self::hosts($before), [self::ownHost()])),
+            'new_hosts' => array_values(array_diff(self::hosts($after), self::hosts($before), [OAuth\ClientMap::host(home_url())])),
             'changed' => (string) $original->post_modified_gmt !== (string) get_post_meta($copyId, '_wpsmcp_copy_modified_gmt', true),
             'modified' => (string) $original->post_modified_gmt,
             'digest' => hash('sha256', (string) wp_json_encode([(string) $copy->post_title, $after])),
@@ -342,10 +342,5 @@ final class ReplaceOriginal
         $walk($value);
 
         return array_keys($found);
-    }
-
-    private static function ownHost(): string
-    {
-        return strtolower((string) parse_url(home_url(), PHP_URL_HOST));
     }
 }

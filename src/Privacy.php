@@ -112,7 +112,7 @@ final class Privacy
 
         if ($user !== false) {
             $id = (int) $user->ID;
-            $store = OAuth\TokenStore::make();
+            $store = new OAuth\TokenStore();
             $store->revokeUser($id);
 
             $count = (int) $wpdb->query($wpdb->prepare('DELETE FROM ' . Schema::auditTable() . ' WHERE user_id = %d', $id))
